@@ -1,12 +1,13 @@
 // HTML, CSS and the browser script. This is the only place user and model text meets markup:
 // every value goes through Hono's `html` tag, which escapes & < > " ' — never `raw()` on data.
-// User text only ever lands in element text or quoted attributes, never in <script>, <style> or URLs.
+// User text only ever lands in element text or quoted attributes, never in <script>, <style> or URLs. The one
+// exception is pawchelorLink: a pet's name as a URLSearchParams-encoded query value on a fixed address.
 import { html, raw } from 'hono/html';
 import { ALTER_EGOS, SPECIES, findAlterEgo } from './character.js';
 import { MAX_NAME_LENGTH, MAX_TRAIT_LENGTH, MAX_GIFT_NAME_LENGTH, MAX_GIFT_MESSAGE_LENGTH, US_STATES, isTimeZone } from './input.js';
 import { PRICE_LABEL, PRINT_PRICE_LABEL, priceLabel } from './payments.js';
 import { PRINT_SIZE_LABEL } from './print.js';
-import { PUBLIC_PAGES, OG_IMAGE, ISSUES_URL, SIGNAL_ENDPOINT, SITE_NAME, softwareApplication } from './site.js';
+import { PUBLIC_PAGES, OG_IMAGE, ISSUES_URL, PAWCHELOR_URL, SIGNAL_ENDPOINT, SITE_NAME, softwareApplication } from './site.js';
 
 // Enough repeats to tile the tallest card once rotated.
 const WATERMARK_REPEATS = 36;
@@ -89,13 +90,19 @@ ${siteFooter()}
 </html>`;
 }
 
-export function homePage({ site } = {}) {
+const NO_PREFILL = { name: '', species: null, alterEgo: null, traits: [] };
+
+// `prefill` is the form's answers from the page's address (parsePrefill in input.js): a link from Pawchelor opens
+// the form with the pet's name, species, traits and alter ego in place, so only the photo is left to add.
+export function homePage({ site, prefill = NO_PREFILL } = {}) {
+  const pickedEgo = prefill.alterEgo ?? ALTER_EGOS[0].id;
   const body = html`<main class="home">
   <header class="hero">
     <p class="brand">alterpaw</p>
     <h1>Your pet's secret life, exposed.</h1>
     <p class="lede">Upload one photo, pick an alter ego, and get a wanted poster, a newspaper front page, a trading card and a character bio starring your actual pet.</p>
     <p class="gift-note">Making it as a gift? Upload a photo of their pet, then choose "Buy it as a gift" on the next page and we'll email it to them on the day you pick.</p>
+    ${prefill.name ? html`<p class="prefill-note">${prefill.name}'s answers are filled in. Add a photo to reveal the secret life.</p>` : ''}
   </header>
   <form id="pet-form" class="pet-form" action="/generate" method="post" enctype="multipart/form-data">
     <label class="field">
@@ -106,21 +113,21 @@ export function homePage({ site } = {}) {
     <div class="row">
       <label class="field">
         <span class="field-label">Name</span>
-        <input type="text" name="name" maxlength="${MAX_NAME_LENGTH}" required autocomplete="off" placeholder="Biscuit">
+        <input type="text" name="name" maxlength="${MAX_NAME_LENGTH}" required autocomplete="off" placeholder="Biscuit" value="${prefill.name}">
       </label>
       <label class="field">
         <span class="field-label">Species</span>
         <select name="species" required>
-          ${SPECIES.map((s) => html`<option value="${s}">${SPECIES_STYLE[s]?.option ?? s}</option>`)}
+          ${SPECIES.map((s) => html`<option value="${s}"${s === prefill.species ? html` selected` : ''}>${SPECIES_STYLE[s]?.option ?? s}</option>`)}
         </select>
       </label>
     </div>
     <fieldset class="field">
       <legend class="field-label">Three traits</legend>
       <div class="trait-inputs">
-        <input type="text" name="traits" maxlength="${MAX_TRAIT_LENGTH}" required placeholder="greedy" aria-label="Trait 1">
-        <input type="text" name="traits" maxlength="${MAX_TRAIT_LENGTH}" placeholder="loyal" aria-label="Trait 2">
-        <input type="text" name="traits" maxlength="${MAX_TRAIT_LENGTH}" placeholder="afraid of the vacuum" aria-label="Trait 3">
+        <input type="text" name="traits" maxlength="${MAX_TRAIT_LENGTH}" required placeholder="greedy" aria-label="Trait 1" value="${prefill.traits[0] ?? ''}">
+        <input type="text" name="traits" maxlength="${MAX_TRAIT_LENGTH}" placeholder="loyal" aria-label="Trait 2" value="${prefill.traits[1] ?? ''}">
+        <input type="text" name="traits" maxlength="${MAX_TRAIT_LENGTH}" placeholder="afraid of the vacuum" aria-label="Trait 3" value="${prefill.traits[2] ?? ''}">
       </div>
       <div class="chips">
         ${TRAIT_CHIPS.map((trait) => html`<button type="button" class="chip" data-trait="${trait}">${trait}</button>`)}
@@ -130,8 +137,8 @@ export function homePage({ site } = {}) {
       <legend class="field-label">Alter ego</legend>
       <div class="egos">
         ${ALTER_EGOS.map(
-          (ego, i) => html`<label class="ego">
-          <input type="radio" name="alterEgo" value="${ego.id}" required${i === 0 ? html` checked` : ''}>
+          (ego) => html`<label class="ego">
+          <input type="radio" name="alterEgo" value="${ego.id}" required${ego.id === pickedEgo ? html` checked` : ''}>
           <span class="ego-label">${ego.label}</span>
           <span class="ego-brief">${ego.brief}</span>
         </label>`,
@@ -256,6 +263,18 @@ function shareSection(pet, retentionDays) {
 }
 
 const makeYoursLink = () => html`<a class="make-yours" href="/">Make your pet's secret life</a>`;
+
+// This pet on Pawchelor (site.js), with its name, species and alter ego in the link so nothing is typed twice.
+// Our traits are free text and Pawchelor's are a fixed list, so they stay behind. Opens in a new tab: the preview
+// page is the only way back to an unpaid preview.
+function pawchelorLink(pet) {
+  if (!SPECIES.includes(pet.species) || !findAlterEgo(pet.alterEgo)) return '';
+  const query = new URLSearchParams({ name: pet.name, species: pet.species, ego: pet.alterEgo, utm_source: 'alterpaw', utm_medium: 'preview' });
+  return html`<section class="playdate">
+  <p><a href="${`${PAWCHELOR_URL}?${query}`}" target="_blank" rel="noopener">Send ${pet.name} on a Pawchelor playdate</a></p>
+  <p class="fine">Free on Botchelor, a comedy blind-date show: ${pet.name} meets one of the cast's pets. No photo needed.</p>
+</section>`;
+}
 
 // A plain form inside <details>: no script needed, and the page keeps its no-inline-script CSP.
 function reportForm(pet, reasons) {
@@ -485,6 +504,7 @@ export function previewPage(
   ${pet.paidAt && prints ? printSection(pet) : ''}
   ${shareSection(pet, retentionDays)}
   <section class="cta">${makeYoursLink()}</section>
+  ${pawchelorLink(pet)}
   <footer class="foot">${reportForm(pet, reportReasons)}</footer>
 </main>`;
   return layout({ title: `The secret life of ${pet.name} — alterpaw`, robots: 'noindex, nofollow', body, referrer: 'same-origin', site });
@@ -962,6 +982,8 @@ input[type=file] { font: inherit; }
 .share-link span { font-weight: 400; font-size: .85rem; opacity: .75; }
 .share-note { color: var(--muted); font-size: .9rem; margin: .8rem 0 0; }
 .cta { margin: 1.5rem 0 0; text-align: center; }
+.playdate { margin: 1.2rem 0 0; text-align: center; }
+.playdate a { font-weight: 700; }
 .make-yours { display: inline-block; font-weight: 800; font-size: 1.2rem; color: #fff; background: var(--accent); border-radius: 12px; padding: .9rem 1.4rem; text-decoration: none; }
 .message .make-yours { font-size: 1rem; }
 .report summary { cursor: pointer; color: var(--muted); }
@@ -993,6 +1015,7 @@ input[type=file] { font: inherit; }
 
 /* M4: gifts, printed posters and the orders box */
 .gift-note { color: var(--muted); margin: .4rem 0 0; max-width: 40em; }
+.prefill-note { font-weight: 700; margin: .8rem 0 .7rem; max-width: 40em; }
 input[type=email], input[type=date], textarea { font: inherit; padding: .65rem .75rem; border: 1px solid #d6cab6; border-radius: 10px; background: #fff; width: 100%; }
 textarea { resize: vertical; }
 .optional { font-weight: 400; color: var(--muted); }

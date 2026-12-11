@@ -249,3 +249,27 @@ export function parseShippingAddress(input) {
   if (problems.length) throw new InputError(`Please check the shipping address. ${problems.join(' ')}`, { fields });
   return address;
 }
+
+// The upload form opened from a link with the answers in it: Pawchelor (site.js) sends
+// `/?name=Biscuit&species=dog&ego=retired-spy&traits=Steals socks|Judges everyone`. Nothing here is trusted or
+// stored: it only fills the form in, the page escapes it (views.js), and the submit goes through parsePetForm
+// like any other. A value that isn't one of ours (a species, an alter ego) is dropped, not guessed at.
+export function parsePrefill(query = {}) {
+  const text = (value, max) =>
+    String((Array.isArray(value) ? value[0] : value) ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, max)
+      .trim();
+  const species = text(query.species, 20);
+  return {
+    name: text(query.name, MAX_NAME_LENGTH),
+    species: SPECIES.includes(species) ? species : null,
+    alterEgo: findAlterEgo(text(query.ego, 40))?.id ?? null,
+    traits: text(query.traits, 400)
+      .split('|')
+      .map((trait) => text(trait, MAX_TRAIT_LENGTH))
+      .filter(Boolean)
+      .slice(0, MAX_TRAITS),
+  };
+}
