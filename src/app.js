@@ -35,7 +35,7 @@ import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
 import { timingSafeEqual } from 'hono/utils/buffer';
 import { generateCharacter, ModelError } from './character.js';
-import { parsePetForm, parseGiftForm, parseShippingAddress, isTimeZone, dateIn, InputError, MAX_BODY_BYTES, PHOTO_TOO_BIG } from './input.js';
+import { parsePetForm, parsePrefill, parseGiftForm, parseShippingAddress, isTimeZone, dateIn, InputError, MAX_BODY_BYTES, PHOTO_TOO_BIG } from './input.js';
 import {
   verifyStripeEvent,
   SignatureError,
@@ -538,7 +538,8 @@ export function createApp({
   app.use('/p/*', noindex);
   app.use('/prints/*', noindex);
 
-  app.get('/', (c) => c.html(homePage({ site: site(c) })));
+  // A link can carry the form's answers (parsePrefill): the page opens with them filled in.
+  app.get('/', (c) => c.html(homePage({ site: site(c), prefill: parsePrefill(c.req.query()) })));
 
   app.get('/terms', (c) => c.html(termsPage({ retentionDays: PHOTO_RETENTION_DAYS, site: site(c) })));
   app.get('/privacy', (c) => c.html(privacyPage({ retentionDays: PHOTO_RETENTION_DAYS, site: site(c) })));

@@ -11,6 +11,12 @@ export const SITE_NAME = 'alterpaw';
 export const REPO_URL = 'https://github.com/smithdavedesign/alterpaw';
 export const ISSUES_URL = `${REPO_URL}/issues`;
 
+// Pawchelor, on the owner's comedy blind-date show: a pet goes on a playdate with one of the cast's pets. Its
+// form asks what ours asks (name, species, three traits, one of our six alter egos by id), so a link carries the
+// answers both ways: a preview links there (pawchelorLink in views.js), and it links to our form filled in
+// (parsePrefill in input.js).
+export const PAWCHELOR_URL = 'https://botchelor.com/pawchelor';
+
 export const PUBLIC_PAGES = {
   home: {
     path: '/',

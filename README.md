@@ -33,3 +33,17 @@ For pet owners and the friends who buy them gifts, it turns one pet photo into a
 Effort: Low · Confidence: Low
 
 _Researched by the idea pipeline on 2026-10-13 ([original record](https://github.com/smithdavedesign/idea-factory/tree/main/ideas/alterpaw)); repo created on David's go-ahead 2026-10-13._
+
+## Pawchelor
+
+alterpaw and Pawchelor (`botchelor.com/pawchelor`, a free playdate between a visitor's pet and one of a comedy
+dating show's cast pets) ask the same questions, so each links to the other with the answers in the address:
+
+- **In:** `/?name=Biscuit&species=dog&ego=retired-spy&traits=Steals socks|Judges everyone` opens the upload form
+  filled in (`parsePrefill` in `src/input.js`). Only the photo is left to add. Nothing from the address is stored;
+  a species or alter ego that isn't ours is dropped.
+- **Out:** a preview page links to Pawchelor with the pet's name, species and alter ego (`pawchelorLink` in
+  `src/views.js`, address in `src/site.js`). The preview's own unlisted address is never in the link.
+
+Tests: `test/pawchelor.test.js`.
+
