@@ -57,7 +57,7 @@ describe('wrangler.jsonc', async () => {
   });
 
   test('is production on its own workers.dev host: canonical URLs there, visit beacon on', () => {
-    assert.equal(config.vars.SITE_HOST, 'alterpaw.1426davejobs.workers.dev');
+    assert.equal(config.vars.SITE_HOST, 'alterpaw.botchelor.com');
     assert.equal(config.vars.DEPLOY_ENV, 'production');
   });
 

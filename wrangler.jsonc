@@ -29,8 +29,8 @@
   // own share image is drawn at build time, the bundle is under 3 MiB gzipped, Neon is reached over HTTP.
   "limits": { "cpu_ms": 30000 },
   "vars": {
-    // The canonical origin for the search and sharing tags, robots.txt and the sitemap (a custom domain goes here).
-    "SITE_HOST": "alterpaw.1426davejobs.workers.dev",
+    // The canonical origin for the search and sharing tags, robots.txt and the sitemap (the custom domain since 2026-12-11; the workers.dev address still answers, for old links and the Stripe webhook).
+    "SITE_HOST": "alterpaw.botchelor.com",
     // The Worker is production: pages load the visit beacon.
     "DEPLOY_ENV": "production",
     // gemini-flash-latest ran past the 30 s model timeout on every /generate from the Worker (2026-11-08, three tries);
